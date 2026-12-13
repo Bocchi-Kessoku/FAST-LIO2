@@ -30,6 +30,6 @@ publish:
     scan_bodyframe_pub_en: true  # true: output the point cloud scans in IMU-body-frame
 
 pcd_save:
-    pcd_save_en: true
-    interval: -1                 # how many LiDAR frames saved in each pcd file; 
-                                 # -1 : all frames will be saved in ONE pcd file, may lead to memory crash when having too much frames.
+    pcd_save_en: true            # Enable only when recording point clouds to disk.
+    interval: 100                 # Flush after this many LiDAR frames.
+    max_points: 1000000            # Also flush at this many points, even when interval <= 0.

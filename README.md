@@ -1,3 +1,20 @@
+## 本地依赖与内存调整
+
+本版本依赖 ROS 1 的 `livox_ros_driver2`。Livox 输入沿用原版 `CustomMsg` 处理流程；请使用驱动对应机型的 `msg_*.launch`，使 `/livox/lidar` 发布 `livox_ros_driver2/CustomMsg`，`/livox/imu` 发布 `sensor_msgs/Imu`。构建前先 source 已构建的 driver2 工作空间，再在 FAST-LIO 所在 catkin 工作空间编译。
+
+`config/mid360.yaml` 当前开启 PCD 分段保存，正常退出时也会保存剩余点。只需在线定位、不需要磁盘记录时可把 `pcd_save_en` 改为 `false`。当前保存设置为：
+
+```yaml
+pcd_save:
+    pcd_save_en: true
+    interval: 100
+    max_points: 1000000
+```
+
+保存缓冲达到 100 帧或 100 万点中的任一条件就写出一段并释放缓冲；大于点数上限的单帧也会拆段。`interval <= 0` 只关闭按帧数触发，点数上限仍然生效；`max_points <= 0` 会回退到 100 万点。写盘失败会报错、停止保存并释放待保存点，定位流程继续运行。正常退出时剩余点也写入下一段。
+
+输出为 `PCD/scans_1.pcd`、`scans_2.pcd` 等，编号每次启动从 1 开始。PCD 写盘仍为同步操作。点数限制只针对保存缓冲，不是整个节点的内存上限；发布队列也已缩小，以减少慢订阅端造成的积压。
+
 ## Related Works and Extended Application
 
 **SLAM:**
@@ -73,12 +90,12 @@ PCL    >= 1.8,   Follow [PCL Installation](http://www.pointclouds.org/downloads/
 
 Eigen  >= 3.3.4, Follow [Eigen Installation](http://eigen.tuxfamily.org/index.php?title=Main_Page).
 
-### 1.3. **livox_ros_driver**
-Follow [livox_ros_driver Installation](https://github.com/Livox-SDK/livox_ros_driver).
+### 1.3. **livox_ros_driver2 (ROS 1)**
+Follow [livox_ros_driver2 Installation](https://github.com/Livox-SDK/livox_ros_driver2). This local version uses its ROS 1 `CustomMsg` interface.
 
 *Remarks:*
-- Since the FAST-LIO must support Livox serials LiDAR firstly, so the **livox_ros_driver** must be installed and **sourced** before run any FAST-LIO luanch file.
-- How to source? The easiest way is add the line ``` source $Livox_ros_driver_dir$/devel/setup.bash ``` to the end of file ``` ~/.bashrc ```, where ``` $Livox_ros_driver_dir$ ``` is the directory of the livox ros driver workspace (should be the ``` ws_livox ``` directory if you completely followed the livox official document).
+- Install and source the ROS 1 build of **livox_ros_driver2** before building or launching FAST-LIO.
+- Source its workspace, for example `source ~/ws_livox/devel/setup.bash` (adjust the path to your installation).
 
 
 ## 2. Build
@@ -145,7 +162,7 @@ Clone the repository and catkin_make:
     catkin_make
     source devel/setup.bash
 ```
-- Remember to source the livox_ros_driver before build (follow 1.3 **livox_ros_driver**)
+- Remember to source livox_ros_driver2 before building this local version (see section 1.3).
 - If you want to use a custom build of PCL, add the following line to ~/.bashrc
 ```export PCL_ROOT={CUSTOM_PCL_PATH}```
 ## 3. Directly run
@@ -157,7 +174,9 @@ B. The warning message "Failed to find match for field 'time'." means the timest
 
 C. We recommend to set the **extrinsic_est_en** to false if the extrinsic is give. As for the extrinsic initiallization, please refer to our recent work: [**Robust Real-time LiDAR-inertial Initialization**](https://github.com/hku-mars/LiDAR_IMU_Init).
 
-### 3.1 For Avia
+### 3.1 For Avia (historical upstream example)
+The commands below are legacy upstream examples using `livox_ros_driver`. This local version depends on `livox_ros_driver2`; use the corresponding driver2 CustomMsg launch file for current hardware.
+
 Connect to your PC to Livox Avia LiDAR by following  [Livox-ros-driver installation](https://github.com/Livox-SDK/livox_ros_driver), then
 ```
     cd ~/$FAST_LIO_ROS_DIR$
@@ -221,7 +240,7 @@ roslaunch fast_lio mapping_marsim.launch
 
 ### 3.5 PCD file save
 
-Set ``` pcd_save_enable ``` in launchfile to ``` 1 ```. All the scans (in global frame) will be accumulated and saved to the file ``` FAST_LIO/PCD/scans.pcd ``` after the FAST-LIO is terminated. ```pcl_viewer scans.pcd``` can visualize the point clouds.
+Set `pcd_save/pcd_save_en` to `true` in the selected YAML configuration. World-frame points are saved in bounded chunks as `FAST_LIO/PCD/scans_1.pcd`, `scans_2.pcd`, etc. A chunk is written when `pcd_save/interval` frames or `pcd_save/max_points` points are reached; a partial chunk is written on normal shutdown. `interval <= 0` disables only the frame-count trigger, not the point limit. See the local memory notes above.
 
 *Tips for pcl_viewer:*
 - change what to visualize/color by pressing keyboard 1,2,3,4,5 when pcl_viewer is running. 

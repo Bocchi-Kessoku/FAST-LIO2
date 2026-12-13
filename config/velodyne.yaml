@@ -33,5 +33,5 @@ publish:
 
 pcd_save:
     pcd_save_en: true
-    interval: -1                 # how many LiDAR frames saved in each pcd file; 
-                                 # -1 : all frames will be saved in ONE pcd file, may lead to memory crash when having too much frames.
+    interval: 100                 # Flush after this many LiDAR frames.
+    max_points: 1000000            # Also flush at this many points, even when interval <= 0.
