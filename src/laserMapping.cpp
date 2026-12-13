@@ -57,6 +57,7 @@
 #include <tf/transform_datatypes.h>
 #include <tf/transform_broadcaster.h>
 #include <geometry_msgs/Vector3.h>
+#include <geometry_msgs/Vector3Stamped.h>
 #include <livox_ros_driver2/CustomMsg.h>
 #include "preprocess.h"
 #include <ikd-Tree/ikd_Tree.h>
@@ -613,13 +614,12 @@ void set_posestamp(T & out)
     
 }
 
-void publish_odometry(const ros::Publisher & pubOdomAftMapped)
+void publish_odometry(const ros::Publisher & pubOdomAftMapped, const ros::Publisher & pubGravity)
 {
     odomAftMapped.header.frame_id = "camera_init";
     odomAftMapped.child_frame_id = "body";
     odomAftMapped.header.stamp = ros::Time().fromSec(lidar_end_time);// ros::Time().fromSec(lidar_end_time);
     set_posestamp(odomAftMapped.pose);
-    pubOdomAftMapped.publish(odomAftMapped);
     auto P = kf.get_P();
     for (int i = 0; i < 6; i ++)
     {
@@ -631,6 +631,15 @@ void publish_odometry(const ros::Publisher & pubOdomAftMapped)
         odomAftMapped.pose.covariance[i*6 + 4] = P(k, 1);
         odomAftMapped.pose.covariance[i*6 + 5] = P(k, 2);
     }
+
+    // Gravity is expressed in camera_init, which need not start level.
+    geometry_msgs::Vector3Stamped gravity;
+    gravity.header = odomAftMapped.header;
+    gravity.vector.x = state_point.grav[0];
+    gravity.vector.y = state_point.grav[1];
+    gravity.vector.z = state_point.grav[2];
+    pubGravity.publish(gravity);
+    pubOdomAftMapped.publish(odomAftMapped);
 
     static tf::TransformBroadcaster br;
     tf::Transform                   transform;
@@ -890,6 +899,8 @@ int main(int argc, char** argv)
             ("/Laser_map", 5);
     ros::Publisher pubOdomAftMapped = nh.advertise<nav_msgs::Odometry> 
             ("/Odometry", 20);
+    ros::Publisher pubGravity = nh.advertise<geometry_msgs::Vector3Stamped>
+            ("/fast_lio/gravity", 1, true);
     ros::Publisher pubPath          = nh.advertise<nav_msgs::Path> 
             ("/path", 10);
 //------------------------------------------------------------------------------------------------------
@@ -1003,7 +1014,7 @@ int main(int argc, char** argv)
             double t_update_end = omp_get_wtime();
 
             /******* Publish odometry *******/
-            publish_odometry(pubOdomAftMapped);
+            publish_odometry(pubOdomAftMapped, pubGravity);
 
             /*** add the feature points to map kdtree ***/
             t3 = omp_get_wtime();

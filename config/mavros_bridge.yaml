@@ -1,0 +1,26 @@
+# Parameters are private to fastlio_to_mavros; restart that node after editing.
+odom_topic: /Odometry
+gravity_topic: /fast_lio/gravity
+output_topic: /mavros/vision_pose/pose_cov
+input_frame: camera_init
+input_child_frame: body
+output_frame: odom
+
+# Orientation of the MID360 IMU in the airframe's ROS FLU body frame.
+# [roll, pitch, yaw], degrees. Identity matches X forward, Y left, Z up.
+imu_in_body_rpy_deg: [0.0, 0.0, 0.0]
+
+# Level the world using FAST-LIO gravity, then apply this horizontal rotation.
+# This is a local reference heading, not a geographic north calibration.
+world_yaw_deg: 0.0
+zero_position_at_start: true
+
+# Explicit initial measurement-noise assumptions, not measured accuracy.
+# The bridge does not copy FAST-LIO's very small internal filter covariance.
+position_stddev_m: [0.2, 0.2, 0.2]
+attitude_stddev_deg: [5.0, 5.0, 5.0]
+
+# Preserve measurement timestamps. Drop stale/future samples instead of
+# replaying an old pose with the current time. No synthetic rate increase.
+max_delay_s: 0.5
+future_tolerance_s: 0.05

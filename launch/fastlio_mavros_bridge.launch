@@ -1,0 +1,6 @@
+<launch>
+  <arg name="config" default="$(find fast_lio)/config/mavros_bridge.yaml" />
+  <node pkg="fast_lio" type="fastlio_to_mavros.py" name="fastlio_to_mavros" output="screen">
+    <rosparam command="load" file="$(arg config)" />
+  </node>
+</launch>

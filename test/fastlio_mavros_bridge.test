@@ -1,0 +1,11 @@
+<launch>
+  <!-- All I/O is isolated from actual MAVROS topics. -->
+  <node pkg="fast_lio" type="fastlio_to_mavros.py" name="bridge_under_test" output="screen">
+    <rosparam command="load" file="$(find fast_lio)/config/mavros_bridge.yaml" />
+    <param name="odom_topic" value="/fastlio_bridge_test/odom" />
+    <param name="gravity_topic" value="/fastlio_bridge_test/gravity" />
+    <param name="output_topic" value="/fastlio_bridge_test/pose_cov" />
+    <param name="world_yaw_deg" value="90.0" type="double" />
+  </node>
+  <test pkg="fast_lio" type="test_bridge_wiring.py" test-name="bridge_wiring" time-limit="30" />
+</launch>
